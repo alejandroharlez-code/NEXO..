@@ -36,7 +36,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/source/ios"
           gmake clean
-          gmake NexoLicense.dylib FINALPACKAGE=1
+          gmake package FINALPACKAGE=1
           find . -type f -name '*.dylib' -print
 
       - name: Upload dylib
