@@ -1,4 +1,4 @@
-name: Build iOS dylib
+name: Build iOS ImGui menu dylib
 
 on:
   workflow_dispatch:
@@ -33,19 +33,18 @@ jobs:
       - name: Build dylib
         env:
           THEOS: ${{ runner.temp }}/theos
+          IMGUI_DIR: ${{ runner.temp }}/source/imgui-master
         run: |
           mkdir -p "$RUNNER_TEMP/artifacts"
-          cd "$RUNNER_TEMP/source/ios"
+          cd ios
           gmake clean
-          gmake package FINALPACKAGE=1
-          find . -type f -name '*.dylib' -exec cp {} "$RUNNER_TEMP/artifacts/" \;
-          find packages -type f -name '*.deb' -exec dpkg-deb -x {} "$RUNNER_TEMP/deb-package" \;
-          find "$RUNNER_TEMP/deb-package" -type f -name '*.dylib' -exec cp {} "$RUNNER_TEMP/artifacts/" \;
+          gmake all FINALPACKAGE=1
+          find .theos/obj -type f -name 'NexoLokuMenu.dylib' -exec cp {} "$RUNNER_TEMP/artifacts/" \;
           find "$RUNNER_TEMP/artifacts" -type f -print
 
       - name: Upload dylib
         uses: actions/upload-artifact@v4
         with:
-          name: NexoLicense-dylib
+          name: NexoLoku-ImGui-iOS-arm64
           path: ${{ runner.temp }}/artifacts/*
           if-no-files-found: error
