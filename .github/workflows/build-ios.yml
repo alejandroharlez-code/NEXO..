@@ -1,0 +1,47 @@
+name: Build iOS dylib
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install ldid make dpkg
+
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
+          echo "THEOS=$RUNNER_TEMP/theos" >> "$GITHUB_ENV"
+
+      - name: Prepare iOS sources
+        run: |
+          unzip -q "nexoscript-et-dear-imgui-NEXO-LOKU 2.zip" -d "$RUNNER_TEMP/source"
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          ln -s "$SDK_PATH" "$RUNNER_TEMP/theos/sdks/iPhoneOS.sdk"
+
+      - name: Build dylib
+        env:
+          THEOS: ${{ runner.temp }}/theos
+        run: |
+          cd "$RUNNER_TEMP/source/ios"
+          gmake clean
+          gmake NexoLicense.dylib FINALPACKAGE=1
+          find . -type f -name '*.dylib' -print
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexoLicense-dylib
+          path: ${{ runner.temp }}/source/ios/**/*.dylib
+          if-no-files-found: error
