@@ -1,8 +1,13 @@
 #include "NexoLokuMenu.h"
 #include "NexoLokuTheme.h"
 
+// The license adapter must return 1 only for a currently valid session.
+// Read cached status here. Never perform network requests on the render thread.
+extern "C" int NexoLoku_LicenseStatus(void) __attribute__((weak_import));
+
 namespace {
-bool g_menuOpen = true;
+bool g_authorized = false;
+bool g_menuOpen = false;
 bool g_featureA = true;
 bool g_featureB = false;
 bool g_featureC = false;
@@ -19,6 +24,16 @@ extern "C" void NexoLoku_ApplyTheme(void) {
 }
 
 extern "C" void NexoLoku_RenderFrame(void) {
+    if (!NexoLoku_LicenseStatus || NexoLoku_LicenseStatus() != 1) {
+        g_authorized = false;
+        g_menuOpen = false;
+        return;
+    }
+    if (!g_authorized) {
+        g_authorized = true;
+        g_menuOpen = true;
+    }
+
     if (g_menuOpen && NexoLoku::BeginMenu(&g_menuOpen)) {
         NexoLoku::Sidebar(&g_tab, kTabs, sizeof(kTabs) / sizeof(kTabs[0]));
         ImGui::SameLine();
